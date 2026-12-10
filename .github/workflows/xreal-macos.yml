@@ -5,6 +5,10 @@ on:
   push:
     branches: [xreal]
     tags: ['xreal-v*']
+    paths-ignore:
+      - '**.md'
+      - '.github/FUNDING.yml'
+      - 'LICENSE*'
   workflow_dispatch:
 
 permissions:
