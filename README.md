@@ -1,5 +1,7 @@
 # XREAL VR Player for macOS
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=github&logoColor=white)](https://github.com/sponsors/davnozdu)
+
 Отдельная версия [mpv](https://github.com/mpv-player/mpv) для **XREAL One Pro**, **Apple Silicon (arm64)** и **macOS 15+**. Запускается как обычное приложение: откройте фильм через ⌘O или перетащите файл в окно, без командной строки.
 
 **[Скачать / Releases](https://github.com/davnozdu/mpv-xreal-vr-player/releases)** · **[GitHub Actions](https://github.com/davnozdu/mpv-xreal-vr-player/actions/workflows/xreal-macos.yml)** · **[Краткая инструкция](xreal/QUICKSTART-RU.md)**
@@ -66,3 +68,13 @@ bash xreal/build.sh
 Основа: mpv upstream commit `eb0ee10`. Оригинальное описание сохранено в [README-mpv.md](README-mpv.md). Изменения: `osdep/mac/xreal_controller.swift`, меню и запуск приложения, `xreal/resources`, упаковка и CI. Лицензирование mpv сохранено: [GPL](LICENSE.GPL), [LGPL](LICENSE.LGPL), [Copyright](Copyright). В приложение включаются лицензии связанных библиотек.
 
 Это неофициальный проект, не продукт XREAL или команды mpv.
+
+## Поддержать проект
+
+Проект делается один, в свободное время и бесплатно. Если он сэкономил вам время —
+можно отблагодарить:
+
+- **GitHub Sponsors**: https://github.com/sponsors/davnozdu — разово или ежемесячно
+- **PayPal**: https://paypal.me/davnozdu
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=github&logoColor=white)](https://github.com/sponsors/davnozdu)
