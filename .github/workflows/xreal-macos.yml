@@ -100,4 +100,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" installer/*
           --repo "$GITHUB_REPOSITORY"
           --title "XREAL VR Player $GITHUB_REF_NAME"
-          --notes "Apple Silicon / macOS 15+. Separate mpv-based player. See README and the included quick start. Head-pose input is not implemented; enable SBS mode on the glasses. Ad-hoc signed, not notarized."
+          --notes "Apple Silicon / macOS 15+. Separate mpv-based player. See README and the included quick start. Head tracking for VR180/360 needs the glasses on xreal-launcher v0.6.8+; enable SBS mode on the glasses. Ad-hoc signed, not notarized."
