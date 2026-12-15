@@ -114,10 +114,9 @@ static MP_THREAD_VOID pose_thread(void *arg)
         memcpy(prev_q, q, sizeof(q));
         int lr = atomic_load(&local_recenter);
         if (!have_ref || (have_rc && p.recenter != last_rc) || lr != seen_local) {
-            // Straight ahead = current yaw only: keep the horizon level.
-            double yaw = atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0]));
-            double r[4] = {0, sin(yaw / 2), 0, cos(yaw / 2)};
-            memcpy(q_ref, r, sizeof(r));
+            // Straight ahead = the whole current head orientation (phost's world frame
+            // is not upright, so a yaw-only reference would tilt or flip the view).
+            memcpy(q_ref, q, sizeof(q));
             have_ref = true;
             seen_local = lr;
         }
@@ -191,9 +190,11 @@ bool xreal_pose_get(double out[4])
             qmul(q_cur, d, qp);
         }
         // Relative to straight ahead, in the head frame of the reference.
+        // phost gives world->head: the head rotation since the reference, in head
+        // axes, is q_now * q_ref^-1 (the other order would use phost's tilted world axes).
         double rc[4];
         qconj(q_ref, rc);
-        qmul(rc, qp, q);
+        qmul(qp, rc, q);
         // Pilot frame (Z back) -> shader frame (Z forward): reflect Z.
         q[0] = -q[0];
         q[1] = -q[1];
