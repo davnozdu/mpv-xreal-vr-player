@@ -41,6 +41,7 @@
 #include "sub/draw_bmp.h"
 #include "video/fmt-conversion.h"
 #include "video/mp_image.h"
+#include "video/out/xreal_pose.h"
 #include "video/out/placebo/ra_pl.h"
 #include "placebo/utils.h"
 #include "gpu/context.h"
@@ -2457,6 +2458,7 @@ done:
 
 static void uninit(struct vo *vo)
 {
+    xreal_pose_detach(vo);
     struct priv *p = vo->priv;
 
     // Drain any in-flight uploads.
@@ -2523,6 +2525,7 @@ static int preinit(struct vo *vo)
     p->global = vo->global;
     p->log = vo->log;
     p->stats = stats_ctx_create(p, vo->global, "vo/gpu-next");
+    xreal_pose_attach(vo);
 
     struct gl_video_opts *gl_opts = p->opts_cache->opts;
     struct ra_ctx_opts *ctx_opts = mp_get_config_group(vo, vo->global, &ra_ctx_conf);
@@ -2755,6 +2758,30 @@ static void update_lut(struct priv *p, struct user_lut *lut)
 static void update_hook_opts_dynamic(struct priv *p, const struct pl_hook *hook,
                                      const struct mp_image *mpi)
 {
+    // XREAL head tracking: the shader's own head_track / xr_recenter parameters
+    // switch the pose stream; xr_q* receive the predicted head rotation.
+    bool xr = false;
+    for (int i = 0; i < hook->num_parameters; i++) {
+        const struct pl_hook_par *hp = &hook->parameters[i];
+        if (hp->type != PL_VAR_SINT)
+            continue;
+        if (!strcmp(hp->name, "head_track")) {
+            xreal_pose_set_wanted(hp->data->i != 0);
+            xr = hp->data->i != 0;
+        } else if (!strcmp(hp->name, "xr_recenter")) {
+            xreal_pose_recenter(hp->data->i);
+        }
+    }
+    double xq[4] = {0, 0, 0, 1};
+    if (xr)
+        xreal_pose_get(xq);
+    for (int i = 0; i < hook->num_parameters; i++) {
+        const struct pl_hook_par *hp = &hook->parameters[i];
+        if (hp->type == PL_VAR_FLOAT && !strncmp(hp->name, "xr_q", 4) && hp->name[4] && !hp->name[5]) {
+            int k = hp->name[4] == 'x' ? 0 : hp->name[4] == 'y' ? 1 : hp->name[4] == 'z' ? 2 : 3;
+            hp->data->f = xq[k];
+        }
+    }
     for (int i = 0; i < hook->num_parameters; i++) {
         double val;
         const struct pl_hook_par *hp = &hook->parameters[i];

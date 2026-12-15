@@ -19,6 +19,10 @@ local labels = {['2d']='2D · обычное видео', hsbs='3D Half SBS', fs
                 vr360='VR360 SBS', vr180tb='VR180 Top/Bottom', vr360tb='VR360 Top/Bottom'}
 local mode, resolved, guessed = 'auto', '2d', false
 local display, output_override, yaw, pitch, fov, swapped = 'preview', 'auto', 0, 0, 70, false
+-- Head tracking: VR modes on the glasses follow the head (IMU over UDP from the glasses);
+-- the glasses' recenter gesture and R set straight ahead.
+local recenter_seq = 0
+local vr_modes = {vr180=true, vr360=true, vr180tb=true, vr360tb=true}
 local overlay = mp.create_osd_overlay('ass-events')
 local overlay_visible = false
 local message, notice_until = '', 0
@@ -131,8 +135,9 @@ local function apply()
     local dar = (params.dw or params.w) / math.max(1, params.dh or params.h)
     local aspect = (resolved == 'hsbs' or resolved == '2d') and dar or dar * 0.5
     mp.set_property('glsl-shader-opts', string.format(
-        'xreal_mode=%d,xreal_mono=%d,eye_aspect=%.8f,swap_eyes=%d,yaw=%.4f,pitch=%.4f,fov=%.4f',
-        ids[resolved], is_mono(output) and 1 or 0, math.min(10, math.max(0.1, aspect)), swapped and 1 or 0, yaw, pitch, fov))
+        'xreal_mode=%d,xreal_mono=%d,eye_aspect=%.8f,swap_eyes=%d,yaw=%.4f,pitch=%.4f,fov=%.4f,head_track=%d,xr_recenter=%d',
+        ids[resolved], is_mono(output) and 1 or 0, math.min(10, math.max(0.1, aspect)), swapped and 1 or 0, yaw, pitch, fov,
+        (vr_modes[resolved] and not is_mono(output)) and 1 or 0, recenter_seq))
     mp.set_property_native('user-data/xreal', {mode=mode, resolved=resolved, guessed=guessed,
         output=output, eye_aspect=aspect, yaw=yaw, pitch=pitch, fov=fov, swapped=swapped})
 end
@@ -142,7 +147,7 @@ local function status()
     local fps = mp.get_property_number('container-fps', 0)
     local dropped = mp.get_property_number('frame-drop-count', 0)
     notify(labels[resolved] .. (mode == 'auto' and ' · Auto' or '') .. (guessed and ' (по размеру кадра)' or '')
-        .. '\\NВывод: ' .. actual_output() .. ' · Обзор: W/A/S/D · Центр: R · Глаза: E'
+        .. '\\NВывод: ' .. actual_output() .. ' · Обзор: голова, W/A/S/D · Центр: R или 2× тап по левой дужке · Глаза: E'
         .. string.format('\\NДекодер: %s · %.2f fps · пропущено: %d', decoder, fps, dropped)
         .. '\\NЕсли картинка неверная, выберите формат в меню XREAL')
 end
@@ -171,7 +176,9 @@ end)
 mp.register_script_message('xreal-fov', function(value)
     fov = math.max(35, math.min(110, fov + (tonumber(value) or 0))); apply()
 end)
-mp.register_script_message('xreal-reset', function() yaw=0; pitch=0; fov=70; apply(); status() end)
+mp.register_script_message('xreal-reset', function()
+    yaw=0; pitch=0; fov=70; recenter_seq = recenter_seq + 1; apply(); status()
+end)
 mp.register_script_message('xreal-swap', function()
     swapped = not swapped
     local path = mp.get_property('path')

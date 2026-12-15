@@ -40,6 +40,34 @@
 //!MAXIMUM 1
 0
 
+//!PARAM head_track
+//!TYPE int
+//!MINIMUM 0
+//!MAXIMUM 1
+0
+
+//!PARAM xr_recenter
+//!TYPE int
+//!MINIMUM 0
+//!MAXIMUM 1000000
+0
+
+//!PARAM xr_qx
+//!TYPE DYNAMIC float
+0.0
+
+//!PARAM xr_qy
+//!TYPE DYNAMIC float
+0.0
+
+//!PARAM xr_qz
+//!TYPE DYNAMIC float
+0.0
+
+//!PARAM xr_qw
+//!TYPE DYNAMIC float
+1.0
+
 //!HOOK MAIN
 //!BIND HOOKED
 //!DESC XREAL separate-eye projection
@@ -71,6 +99,9 @@ vec4 hook() {
         // each eye. No CPU v360 filter or readback of decoded 8K frames.
         vec2 xy = (uv * 2.0 - 1.0) * tan(radians(fov) * 0.5);
         vec3 ray = normalize(vec3(xy.x, -xy.y * 9.0 / 16.0, 1.0));
+        // Head rotation from the glasses' IMU (identity without head tracking).
+        vec3 hq = vec3(xr_qx, xr_qy, xr_qz);
+        ray += 2.0 * cross(hq, cross(hq, ray) + xr_qw * ray);
         float p = radians(pitch);
         ray.yz = mat2(cos(p), -sin(p), sin(p), cos(p)) * ray.yz;
         float y = radians(yaw);

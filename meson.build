@@ -266,6 +266,7 @@ sources = files(
     'video/out/placebo/ra_pl.c',
     'video/out/placebo/utils.c',
     'video/out/vo_gpu_next.c',
+    'video/out/xreal_pose.c',
     'video/out/gpu_next/context.c',
 
     ## osdep
