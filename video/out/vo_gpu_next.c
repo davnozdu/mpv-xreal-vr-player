@@ -2780,6 +2780,8 @@ static void update_hook_opts_dynamic(struct priv *p, const struct pl_hook *hook,
         if (hp->type == PL_VAR_FLOAT && !strncmp(hp->name, "xr_q", 4) && hp->name[4] && !hp->name[5]) {
             int k = hp->name[4] == 'x' ? 0 : hp->name[4] == 'y' ? 1 : hp->name[4] == 'z' ? 2 : 3;
             hp->data->f = xq[k];
+        } else if (hp->type == PL_VAR_FLOAT && !strcmp(hp->name, "xr_fov")) {
+            hp->data->f = xr ? xreal_pose_hfov() : 0;
         }
     }
     for (int i = 0; i < hook->num_parameters; i++) {

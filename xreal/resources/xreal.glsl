@@ -68,6 +68,10 @@
 //!TYPE DYNAMIC float
 1.0
 
+//!PARAM xr_fov
+//!TYPE DYNAMIC float
+0.0
+
 //!HOOK MAIN
 //!BIND HOOKED
 //!DESC XREAL separate-eye projection
@@ -97,7 +101,10 @@ vec4 hook() {
     } else {
         // Rectilinear viewport -> equirectangular panorama, independently for
         // each eye. No CPU v360 filter or readback of decoded 8K frames.
-        vec2 xy = (uv * 2.0 - 1.0) * tan(radians(fov) * 0.5);
+        // With head tracking the view must match the angle the glasses show the
+        // picture at, or the world swims with the head.
+        float view_fov = xr_fov > 10.0 ? xr_fov : fov;
+        vec2 xy = (uv * 2.0 - 1.0) * tan(radians(view_fov) * 0.5);
         vec3 ray = normalize(vec3(xy.x, -xy.y * 9.0 / 16.0, 1.0));
         // Head rotation from the glasses' IMU (identity without head tracking).
         vec3 hq = vec3(xr_qx, xr_qy, xr_qz);
