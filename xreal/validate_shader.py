@@ -6,21 +6,31 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-shader = (ROOT / 'xreal/resources/xreal.glsl').read_text()
+source = (ROOT / 'xreal/resources/xreal.glsl').read_text()
 # PARAM bodies contain default values for mpv's preprocessor, not GLSL.
-shader = shader[shader.index('//!HOOK MAIN'):]
+shader = source[source.index('//!HOOK MAIN'):]
+# mpv turns every //!PARAM into a uniform; build the block from the shader
+# itself so a new parameter can't drift out of the validator.
+params = []
+lines = source[:source.index('//!HOOK MAIN')].splitlines()
+for i, line in enumerate(lines):
+    if not line.startswith('//!PARAM '):
+        continue
+    name = line.split()[1]
+    kind = 'float'
+    if i + 1 < len(lines) and lines[i + 1].startswith('//!TYPE '):
+        kind = lines[i + 1].split()[-1]
+    if kind not in ('int', 'uint', 'float'):
+        raise SystemExit(f'unsupported PARAM type for {name}: {kind}')
+    params.append(f'    {kind} {name};')
+if not params:
+    raise SystemExit('no //!PARAM declarations found')
 header = '''#version 450
 layout(location=0) in vec2 texcoord;
 layout(location=0) out vec4 color;
 layout(binding=0) uniform sampler2D source;
 layout(binding=1) uniform Parameters {
-    int xreal_mode;
-    int xreal_mono;
-    float eye_aspect;
-    int swap_eyes;
-    float yaw;
-    float pitch;
-    float fov;
+''' + '\n'.join(params) + '''
 };
 #define HOOKED_pos texcoord
 #define HOOKED_size vec2(8192.0, 4096.0)
